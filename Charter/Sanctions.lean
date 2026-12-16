@@ -121,7 +121,7 @@ def policyEnglishGoverns : Norm :=
 /-!
 ### 2.1 Screening before dealing
 
-An entity must not complete a sale when it has not screened the customer. An entity must not make a payment when it has not screened the payee.
+An entity must not complete a sale when the customer has not been screened. An entity must not make a payment when the payee has not been screened.
 -/
 
 phrasebook ScreeningTerms (e : Entity) (txn : Nat) where
@@ -130,14 +130,14 @@ phrasebook ScreeningTerms (e : Entity) (txn : Nat) where
   | "complete a sale" => fun (who : Actor) => Effect.sanctions who (.completeSale txn)
   | "make a payment" => fun (who : Actor) => Effect.sanctions who (.makePayment txn)
   | "update its copy of OFAC's lists every day" => fun (who : Actor) => Effect.sanctions who .updateLists
-  | "it has screened the customer" => (Term.read (Q.screening txn .customerScreened) : Cond)
-  | "it has screened the payee" => (Term.read (Q.screening txn .payeeScreened) : Cond)
+  | "the customer has been screened" => (Term.read (Q.screening txn .customerScreened) : Cond)
+  | "the payee has been screened" => (Term.read (Q.screening txn .payeeScreened) : Cond)
   | "screening is unavailable" => (screeningUnavailable e).meaning
 
 def screenCustomer (e : Entity) (txn : Nat) : Norm :=
-  legal_rule "2.1" "An entity must not complete a sale when it has not screened the customer." using ScreeningTerms(e, txn)
+  legal_rule "2.1" "An entity must not complete a sale when the customer has not been screened." using ScreeningTerms(e, txn)
 def screenPayee (e : Entity) (txn : Nat) : Norm :=
-  legal_rule "2.1" "An entity must not make a payment when it has not screened the payee." using ScreeningTerms(e, txn)
+  legal_rule "2.1" "An entity must not make a payment when the payee has not been screened." using ScreeningTerms(e, txn)
 /-!
 ### 2.2 Unavailable screening
 
@@ -174,7 +174,7 @@ phrasebook DealingTerms (e : Entity) (txn : Nat) where
   | "the customer is a listed person" => (Term.read (Q.screening txn .customerListed) : Cond)
   | "the payee is a listed person" => (Term.read (Q.screening txn .payeeListed) : Cond)
   | "the customer is in a blocked place" => (Term.read (Q.screening txn .customerInBlockedPlace) : Cond)
-  | "it has located the customer" => (Term.read (Q.screening txn .customerLocated) : Cond)
+  | "the customer has been located" => (Term.read (Q.screening txn .customerLocated) : Cond)
 
 def listedCustomer (e : Entity) (txn : Nat) : Norm :=
   legal_rule "3.1" "An entity must not complete a sale when the customer is a listed person." using DealingTerms(e, txn)
@@ -183,13 +183,13 @@ def listedPayee (e : Entity) (txn : Nat) : Norm :=
 /-!
 ### 3.2 Location
 
-An entity must not complete a sale when the customer is in a blocked place. An entity must not complete a sale when it has not located the customer.
+An entity must not complete a sale when the customer is in a blocked place. An entity must not complete a sale when the customer has not been located.
 -/
 
 def blockedCustomer (e : Entity) (txn : Nat) : Norm :=
   legal_rule "3.2" "An entity must not complete a sale when the customer is in a blocked place." using DealingTerms(e, txn)
 def unlocatedCustomer (e : Entity) (txn : Nat) : Norm :=
-  legal_rule "3.2" "An entity must not complete a sale when it has not located the customer." using DealingTerms(e, txn)
+  legal_rule "3.2" "An entity must not complete a sale when the customer has not been located." using DealingTerms(e, txn)
 
 /-!
 ## IV. Held funds
@@ -198,7 +198,7 @@ def unlocatedCustomer (e : Entity) (txn : Nat) : Norm :=
 /-!
 ### 4.1 Holding
 
-If an entity receives funds from a listed person, the entity must hold those funds. An entity must not fulfill the order when the entity holds the funds for the order. An entity must not refund the order when the entity holds the funds for the order.
+If an entity receives funds from a listed person, the entity must hold those funds. An entity must not fulfill the order when the funds for the order are held by one of the three entities. An entity must not refund the order when the funds for the order are held by one of the three entities.
 -/
 
 /- Fulfilment and refund are the charter's own acts under clause 7.1, so a
@@ -213,16 +213,17 @@ phrasebook HeldTerms (e : Entity) (txn : Nat) (d : Obligation) where
   | "refund the order" => fun (who : Entity) => Effect.perform who (.refund txn)
   | "release the funds" => fun (who : Entity) => Effect.sanctions who.asActor (.release txn)
   | "report the funds to OFAC within ten business days" => fun (who : Entity) => Effect.sanctions who.asActor (.reportHeld txn)
-  | "an entity receives funds from a listed person" => (Term.read (Q.screening txn .fromListedPerson) : Cond)
-  | "the entity holds the funds for the order" => (Term.read (Q.screening txn .held) : Cond)
+  | "an entity receives funds from a listed person" => (Term.read (Q.orderFunds e txn .fromListedPerson) : Cond)
+  | "the entity holds the funds for the order" => (Term.read (Q.orderFunds e txn .held) : Cond)
+  | "the funds for the order are held by one of the three entities" => heldByAnEntity txn
   | "OFAC has authorized the release" => (Term.read (Q.license txn .authorizesRelease) : Cond)
 
 def holdFunds (e : Entity) (txn : Nat) : Norm :=
   legal_rule "4.1" "If an entity receives funds from a listed person, the entity must hold those funds." using HeldTerms(e, txn, .print txn)
 def noFulfillment (e : Entity) (txn : Nat) (d : Obligation) : Norm :=
-  legal_rule "4.1" "An entity must not fulfill the order when the entity holds the funds for the order." using HeldTerms(e, txn, d)
+  legal_rule "4.1" "An entity must not fulfill the order when the funds for the order are held by one of the three entities." using HeldTerms(e, txn, d)
 def noRefund (e : Entity) (txn : Nat) : Norm :=
-  legal_rule "4.1" "An entity must not refund the order when the entity holds the funds for the order." using HeldTerms(e, txn, .print txn)
+  legal_rule "4.1" "An entity must not refund the order when the funds for the order are held by one of the three entities." using HeldTerms(e, txn, .print txn)
 /-!
 ### 4.2 Release
 
@@ -282,7 +283,7 @@ An entity must not refund the order when it has not routed the refund to the pay
 phrasebook RefundTerms (e : Entity) (txn : Nat) where
   | "An entity" => e
   | "refund the order" => fun (who : Entity) => Effect.perform who (.refund txn)
-  | "it has routed the refund to the payer" => (Term.read (Q.screening txn .refundToPayer) : Cond)
+  | "it has routed the refund to the payer" => (Term.read (Q.orderFunds e txn .refundToPayer) : Cond)
 
 def refundToPayer (e : Entity) (txn : Nat) : Norm :=
   legal_rule "6.1" "An entity must not refund the order when it has not routed the refund to the payer." using RefundTerms(e, txn)

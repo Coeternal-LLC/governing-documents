@@ -117,7 +117,9 @@ evidence_vocabulary Q withIssuer Issuer where
   | deletionRequest (id : Nat) fields [received] returns .truth issuedBy .customer citing "VII"
   | calendar (c : Entity) (year : Nat) fields [annualTaxDue, agentRenewalDue] returns .truth issuedBy .agent citing "VII"
   | performance (d : Obligation) fields [performed] returns .truth issuedBy (performanceIssuer d) citing "VII"
-  | screening (txn : Nat) fields [customerScreened, payeeScreened, customerListed, payeeListed, customerLocated, customerInBlockedPlace, fromListedPerson, held, refundToPayer] returns .truth issuedBy .office citing "Sanctions"
+  | screening (txn : Nat) fields [customerScreened, payeeScreened, customerListed, payeeListed, customerLocated, customerInBlockedPlace] returns .truth issuedBy .office citing "Sanctions"
+  -- One entity's screening counts for all three. Funds are recorded for the entity that received, holds or refunds them.
+  | orderFunds (e : Entity) (txn : Nat) fields [fromListedPerson, held, refundToPayer] returns .truth issuedBy .office citing "Sanctions"
   | screeningSystem (e : Entity) fields [failed] returns .truth issuedBy .office citing "Sanctions"
   | listCopy (e : Entity) fields [refreshedAt] returns (.quantity .minutes) issuedBy .office citing "Sanctions"
   | license (txn : Nat) fields [authorizesRelease] returns .truth issuedBy .ofac citing "Sanctions"
@@ -136,6 +138,11 @@ evidence_vocabulary Q withIssuer Issuer where
 
 abbrev Cond := Formula Q
 abbrev Book := RecordBook Q Unit
+/-- Some entity holds the funds for an order. One recorded hold settles it; the answer is no only
+when the records say that none of the three holds them. -/
+def heldByAnEntity (txn : Nat) : Cond :=
+  .either (.read (Q.orderFunds .holding txn .held))
+    (.either (.read (Q.orderFunds .operating txn .held)) (.read (Q.orderFunds .agentCompany txn .held)))
 def executed (i : Instrument) : Cond := Term.read (Q.instrument i .executedText)
 def cashValuationOwners : List Owner := [.trust, .entity .operating, .entity .holding, .entity .agentCompany]
 

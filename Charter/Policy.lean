@@ -110,13 +110,12 @@ article II "Screening"
   clause 2.1 "Screening before dealing"
     act "complete _" := fun (who : Actor) (sale : Nat) => Effect.sanctions who (.completeSale sale)
     act "make _" := fun (who : Actor) (payment : Nat) => Effect.sanctions who (.makePayment payment)
-    condition "_ has screened _'s customer" := fun (_ : Entity) (sale : Nat) => Term.read (Q.screening sale .customerScreened)
-    condition "_ has screened _'s payee" := fun (_ : Entity) (payment : Nat) => Term.read (Q.screening payment .payeeScreened)
+    /- One entity's screening counts for all three, so the evidence names the transaction and not who screened it. -/
+    condition "_'s customer has been screened" := fun (sale : Nat) => Term.read (Q.screening sale .customerScreened)
+    condition "_'s payee has been screened" := fun (payment : Nat) => Term.read (Q.screening payment .payeeScreened)
 
-    "An entity must not complete a sale when it has not screened the customer."
-      read as "An entity must not complete a sale when that entity has not screened that sale's customer."
-    "An entity must not make a payment when it has not screened the payee."
-      read as "An entity must not make a payment when that entity has not screened that payment's payee."
+    "An entity must not complete a sale when that sale's customer has not been screened."
+    "An entity must not make a payment when that payment's payee has not been screened."
 
   clause 2.2 "Unavailable screening"
     "An entity must not complete a sale when screening is unavailable."
@@ -141,30 +140,28 @@ article III "Prohibited dealings"
 
   clause 3.2 "Location"
     condition "_'s customer is in a blocked place" := fun (sale : Nat) => Term.read (Q.screening sale .customerInBlockedPlace)
-    condition "_ has located _'s customer" := fun (_ : Entity) (sale : Nat) => Term.read (Q.screening sale .customerLocated)
+    condition "_'s customer has been located" := fun (sale : Nat) => Term.read (Q.screening sale .customerLocated)
 
     "An entity must not complete a sale when the customer is in a blocked place."
       read as "An entity must not complete a sale when that sale's customer is in a blocked place."
-    "An entity must not complete a sale when it has not located the customer."
-      read as "An entity must not complete a sale when that entity has not located that sale's customer."
+    "An entity must not complete a sale when that sale's customer has not been located."
 
 end III
 
 article IV "Held funds"
 
   clause 4.1 "Holding"
-    condition "_ receives funds for _ from a listed person" := fun (_ : Entity) (order : Order) => Term.read (Q.screening order.number .fromListedPerson)
-    condition "_ holds the funds for _" := fun (_ : Entity) (order : Order) => Term.read (Q.screening order.number .held)
+    condition "_ receives funds for _ from a listed person" := fun (e : Entity) (order : Order) => Term.read (Q.orderFunds e order.number .fromListedPerson)
+    condition "_ holds the funds for _" := fun (e : Entity) (order : Order) => Term.read (Q.orderFunds e order.number .held)
+    condition "the funds for _ are held by one of the three entities" := fun (order : Order) => heldByAnEntity order.number
     act "hold the funds for _" := fun (who : Actor) (order : Order) => Effect.sanctions who (.holdFunds order.number)
     act "fulfill _" := fun (who : Entity) (order : Order) => Effect.perform who order.duty
     act "refund _" := fun (who : Entity) (order : Order) => Effect.perform who (.refund order.number)
 
     "If an entity receives funds from a listed person, the entity must hold those funds."
       read as "If an entity receives funds for an order from a listed person, that entity must hold the funds for that order."
-    "An entity must not fulfill the order when the entity holds the funds for the order."
-      read as "An entity must not fulfill an order when that entity holds the funds for that order."
-    "An entity must not refund the order when the entity holds the funds for the order."
-      read as "An entity must not refund an order when that entity holds the funds for that order."
+    "An entity must not fulfill an order when the funds for that order are held by one of the three entities."
+    "An entity must not refund an order when the funds for that order are held by one of the three entities."
 
   clause 4.2 "Release"
     act "release the funds for _" := fun (who : Actor) (order : Order) => Effect.sanctions who (.release order.number)
@@ -201,7 +198,7 @@ end V
 article VI "Refunds"
 
   clause 6.1 "Refunds to the payer"
-    condition "_ has routed the refund of _ to the payer" := fun (_ : Entity) (order : Order) => Term.read (Q.screening order.number .refundToPayer)
+    condition "_ has routed the refund of _ to the payer" := fun (e : Entity) (order : Order) => Term.read (Q.orderFunds e order.number .refundToPayer)
 
     "An entity must not refund the order when it has not routed the refund to the payer."
       read as "An entity must not refund an order when that entity has not routed the refund of that order to the payer."
