@@ -135,6 +135,8 @@ evidence_vocabulary Q withIssuer Issuer where
   | cashIn (accounts : List Asset) (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .bank citing "VIII"
   | heldFunds (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .office citing "XI"
   | overflowPaid (stated : Nat) fields [paid] returns .truth issuedBy .bank citing "VIII"
+  -- Who owns the holdings that the overflow is paid from. Unknown until the company record says so.
+  | holdingsTitle fields [settled] returns .truth issuedBy .companyRecord citing "VIII"
 
 abbrev Cond := Formula Q
 abbrev Book := RecordBook Q Unit
