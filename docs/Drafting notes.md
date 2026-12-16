@@ -2,6 +2,22 @@
 
 These notes accompany the working draft. Open questions also appear in the executable drafting docket.
 
+## Changes in meaning from the 8 December text
+
+Decided by the Founding Member on 16 December 2026.
+
+* 8.3, restored in 8.2: the office must pay the excess only once title to the holdings has been settled. The company record reports whether it has; with no report, no duty is established
+* 8.2, wider lock: the member must not amend 8.2, 8.1 or the definition of held funds in Article XI
+* Article VIII, restored: the owners of the order addresses and of the administrative dollar account, and that the owner of the office treasury, the overflow wallet and the gas reserve is not yet decided
+* 8.2: payment to GiveDirectly does not go through Endaoment, and is a duty on the office
+* 8.1: held funds are subtracted from combined holdings, and crypto counts only the operating and holding wallets
+* Opening and 1.2: each company moves to the launch edition on its own launch agreement
+* 6.3: a receiver gets private records "only when" the conditions hold
+* 3.3: the Director procedure is five stated conditions, including that the task requires a human intermediary
+* 2.2 and 2.5: the office must record and sign Director decisions and keep the register of managers
+* 4.1: the Administrative Agent "alone" approves changes
+* 10.1: says "a version of the office software" and "a running copy" in place of "measurement" and "instance". The rule is unchanged
+
 ## Sources
 
 * Transcribed from the local diagnostic `coeternal-charter-ts/src/model.ts`, built from the placeholder agreements, the Framework and later decisions

@@ -1,6 +1,79 @@
 // Keep Verso's highlighted terms, hover information and cross-references intact.
 const content = document.querySelector("section.code-content");
+
+function definitions(open) {
+  const details = document.createElement("details");
+  details.open = open;
+  const summary = document.createElement("summary");
+  summary.textContent = "Lean definitions";
+  details.append(summary);
+  return details;
+}
+
+// A Proviso document has its headings and sentences in the code. Show them as
+// headings and prose, and keep the highlighted source under the definitions.
+function layOutProviso() {
+  const source = block => block.matches("code.lean.block") ? block.textContent.trim() : "";
+  const isArticle = /^article (\w+) "([^"]+)"/;
+  if (!Array.from(content.querySelectorAll("code.lean.block")).some(block => isArticle.test(source(block)))) return;
+  for (const box of Array.from(content.querySelectorAll(":scope > .code-box"))) box.replaceWith(...box.childNodes);
+  const blocks = Array.from(content.children);
+  let part;      // the element that takes the prose
+  let details;   // the element that takes the source
+  function heading(level, text, block) {
+    part = document.createElement("div");
+    part.className = "mod-doc";
+    const title = document.createElement(level);
+    title.textContent = text;
+    part.append(title);
+    block.before(part);
+    details = undefined;
+  }
+  function keep(block) {
+    if (!details) {
+      details = definitions(false);
+      if (part) part.append(details); else block.before(details);
+    }
+    details.append(block);
+  }
+  // What comes before the preamble supports the text. Fold it in below the preamble.
+  const opening = blocks.findIndex(block => block.querySelector("h2"));
+  if (opening > 0) {
+    details = definitions(false);
+    blocks[opening].after(details);
+    details.append(...blocks.splice(0, opening + 1).slice(0, -1));
+  }
+  for (const block of blocks) {
+    const text = source(block);
+    const article = text.match(isArticle);
+    const clause = text.match(/^clause ([\d.]+) "([^"]+)"/);
+    const sentence = text.match(/^"([^"]+)"$/);
+    if (article) {
+      heading("h3", `${article[1]}. ${article[2]}`, block);
+      keep(block);
+    } else if (clause) {
+      heading("h4", `${clause[1]} ${clause[2]}`, block);
+      keep(block);
+    } else if (sentence) {
+      const item = /^(\d+\.|\(\w+\)) /.test(sentence[1]);
+      const last = details ? details.previousElementSibling : part?.lastElementChild;
+      if (!item && last?.matches("p.sentences") && !sentence[1].endsWith(":")) {
+        last.append(" " + sentence[1]);
+      } else {
+        const line = document.createElement("p");
+        line.className = item ? "list-item" : "sentences";
+        line.textContent = sentence[1];
+        if (details) details.before(line); else if (part) part.append(line); else block.before(line);
+      }
+      keep(block);
+    } else {
+      keep(block);
+    }
+  }
+}
+
 if (content) {
+  layOutProviso();
   const clauses = [];
   const articles = [];
   let article;
@@ -13,12 +86,11 @@ if (content) {
       clause.id = "clause-" + number[1].replace(".", "-");
       child.before(clause);
       clause.append(child);
-      const details = document.createElement("details");
-      details.open = true;
-      const summary = document.createElement("summary");
-      summary.textContent = "Lean definitions";
-      details.append(summary);
-      clause.append(details);
+      let details = child.querySelector("details");
+      if (!details) {
+        details = definitions(true);
+        clause.append(details);
+      }
       clauses.push({ clause, heading, details, article });
     } else if (child.querySelector("h3")) {
       article = child;

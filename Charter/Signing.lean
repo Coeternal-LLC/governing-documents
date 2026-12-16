@@ -1,4 +1,4 @@
-import Charter
+import Charter.FirstSurface
 namespace Charter.Signing
 open Legislation Charter
 

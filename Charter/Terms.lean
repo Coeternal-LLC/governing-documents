@@ -1,5 +1,6 @@
 import Law.Core.Drafting
 import Law.Core.RecordBook
+import Law.Modules.Proviso
 namespace Charter
 open Legislation
 
@@ -33,7 +34,7 @@ inductive Instrument | agreement (c : Principal) (edition : Edition) | directorC
 inductive Issuer | custodian (i : Instrument) | office | director | agentCompany | court | vendor | customer
   | merchant | agent | managerRegister | memberRegister | bank | verifier | ofac | companyRecord deriving Repr, DecidableEq
 /-- Standing duties of the office once the companies are autonomous. -/
-inductive OfficeDuty | guardKeys | guardCode | recordActions | encryptPrivate | certifyCalls
+inductive OfficeDuty | guardKeys | guardCode | recordActions | encryptPrivate | certifyCalls | signDecisions | keepRegister
   deriving Repr, DecidableEq
 inductive Obligation | certificate (order : Nat) | print (order : Nat) | refund (order : Nat)
   | privacy (customer : Nat) | deletion (request : Nat) | annualTax (entity : Entity) (year : Nat)
@@ -116,7 +117,9 @@ evidence_vocabulary Q withIssuer Issuer where
   | deletionRequest (id : Nat) fields [received] returns .truth issuedBy .customer citing "VII"
   | calendar (c : Entity) (year : Nat) fields [annualTaxDue, agentRenewalDue] returns .truth issuedBy .agent citing "VII"
   | performance (d : Obligation) fields [performed] returns .truth issuedBy (performanceIssuer d) citing "VII"
-  | screening (txn : Nat) fields [customerScreened, payeeScreened, customerListed, payeeListed, customerLocated, customerInBlockedPlace, fromListedPerson, held, refundToPayer] returns .truth issuedBy .office citing "Sanctions"
+  | screening (txn : Nat) fields [customerScreened, payeeScreened, customerListed, payeeListed, customerLocated, customerInBlockedPlace] returns .truth issuedBy .office citing "Sanctions"
+  -- One entity's screening counts for all three. Funds are recorded for the entity that received, holds or refunds them.
+  | orderFunds (e : Entity) (txn : Nat) fields [fromListedPerson, held, refundToPayer] returns .truth issuedBy .office citing "Sanctions"
   | screeningSystem (e : Entity) fields [failed] returns .truth issuedBy .office citing "Sanctions"
   | listCopy (e : Entity) fields [refreshedAt] returns (.quantity .minutes) issuedBy .office citing "Sanctions"
   | license (txn : Nat) fields [authorizesRelease] returns .truth issuedBy .ofac citing "Sanctions"
@@ -125,9 +128,23 @@ evidence_vocabulary Q withIssuer Issuer where
   | operatorKey (operator key : String) fields [registered] returns .truth issuedBy .companyRecord citing "XI"
   | signedEntry (entry key : String) fields [verified] returns .truth issuedBy .companyRecord citing "XI"
   | designation (operator : String) fields [foundingMember] returns .truth issuedBy (.custodian .designationSchedule) citing "XI"
+  -- A figure of a valuation is asked for the time that valuation states.
+  | valuation fields [statedAt] returns (.quantity .minutes) issuedBy .office citing "VIII"
+  | cryptoIn (wallets : List Asset) (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .office citing "VIII"
+  | cashBalance (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .bank citing "VIII"
+  | cashIn (accounts : List Asset) (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .bank citing "VIII"
+  | heldFunds (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .office citing "XI"
+  | overflowPaid (stated : Nat) fields [paid] returns .truth issuedBy .bank citing "VIII"
+  -- Who owns the holdings that the overflow is paid from. Unknown until the company record says so.
+  | holdingsTitle fields [settled] returns .truth issuedBy .companyRecord citing "VIII"
 
 abbrev Cond := Formula Q
 abbrev Book := RecordBook Q Unit
+/-- Some entity holds the funds for an order. One recorded hold settles it; the answer is no only
+when the records say that none of the three holds them. -/
+def heldByAnEntity (txn : Nat) : Cond :=
+  .either (.read (Q.orderFunds .holding txn .held))
+    (.either (.read (Q.orderFunds .operating txn .held)) (.read (Q.orderFunds .agentCompany txn .held)))
 def executed (i : Instrument) : Cond := Term.read (Q.instrument i .executedText)
 def cashValuationOwners : List Owner := [.trust, .entity .operating, .entity .holding, .entity .agentCompany]
 
@@ -160,6 +177,9 @@ inductive Effect
   | perform (debtor : Entity) (d : Obligation)
   | sanctions (who : Actor) (act : SanctionsAct)
   | followPolicy (who : Actor) | superior (clause : String) | superiorDefinition (term : String) | superiorText (document : String) | founderWriting (entry : String)
+  | pay (who : Actor) (ein : String) | amend (who : Actor) (clause : String)
   deriving Repr, DecidableEq
 abbrev Norm := Rule Q Effect
+
+proviso_vocabulary Q Effect Owner
 end Charter

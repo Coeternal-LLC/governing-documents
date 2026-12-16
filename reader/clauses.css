@@ -1,6 +1,8 @@
 .clause-nav { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; flex-wrap: wrap; }
 .clause-nav select { font: inherit; max-width: 100%; padding: .35rem; }
 .code-content > section[id^="clause-"] p { max-width: 68ch; line-height: 1.65; }
+.code-content p.sentences, .code-content p.list-item { max-width: 68ch; line-height: 1.65; }
+.code-content p.list-item { margin: .25rem 0 .25rem 2rem; }
 .code-content details { margin: 1rem 0 2rem; }
 .code-content summary { cursor: pointer; font-weight: 600; }
 .code-content [hidden] { display: none !important; }

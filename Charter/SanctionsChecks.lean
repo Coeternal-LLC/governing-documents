@@ -7,9 +7,9 @@ open Legislation Charter Charter.Fixtures Charter.Sanctions
 holds the funds and has not routed any refund. A court later orders the assets
 delivered to receiver R. -/
 def heldOrder : List (Entry Q Unit) := [
-  observation (.screening 7 .fromListedPerson) true "office screening, order 7",
-  observation (.screening 7 .held) true "office hold, order 7",
-  observation (.screening 7 .refundToPayer) false "no refund routed, order 7",
+  observation (.orderFunds .operating 7 .fromListedPerson) true "office screening, order 7",
+  observation (.orderFunds .operating 7 .held) true "office hold, order 7",
+  observation (.orderFunds .operating 7 .refundToPayer) false "no refund routed, order 7",
   observation (.sale 7 .printPaid) true "merchant record, order 7",
   observation (.sale 7 .certificatePaid) true "merchant record, order 7",
   observation (.sale 7 .orderFailed) true "merchant record, order 7",
@@ -58,7 +58,23 @@ def docket (c p : Norm) (rows : List (Entry Q Unit)) (withPolicy : Bool) :=
 #guard docket (refundDuty 7) (refundToPayer .operating 7) heldOrder true == .determined .forbid
 -- Funds that are not held leave the charter duty in force.
 #guard docket (printDuty 8) (noFulfillment .operating 8 (.print 8))
-  [observation (.sale 8 .printPaid) true "order 8", observation (.screening 8 .held) false "order 8"] true == .determined .allow
+  [observation (.sale 8 .printPaid) true "order 8", observation (.orderFunds .holding 8 .held) false "order 8",
+   observation (.orderFunds .operating 8 .held) false "order 8", observation (.orderFunds .agentCompany 8 .held) false "order 8"] true == .determined .allow
+
+-- One entity's screening and location of a customer count for every entity.
+def screenedSale := [observation (.screening 7 .customerScreened) true "screening, sale 7",
+  observation (.screening 7 .customerLocated) true "location, sale 7"]
+#guard [Entity.holding, .operating, .agentCompany].all fun e =>
+  established (screenCustomer e 7) screenedSale == some false && established (unlocatedCustomer e 7) screenedSale == some false
+-- A hold by one entity stops every entity from fulfilling or refunding the order.
+#guard [Entity.holding, .operating, .agentCompany].all fun e =>
+  established (noRefund e 7) heldOrder == some true && established (noFulfillment e 7 (.print 7)) heldOrder == some true
+-- A record that one entity does not hold the funds leaves the question open.
+#guard established (noRefund .operating 8) [observation (.orderFunds .operating 8 .held) false "order 8"] == none
+-- The duty to hold, and refund routing, bind the entity whose records show them.
+#guard established (holdFunds .operating 7) heldOrder == some true
+#guard established (holdFunds .agentCompany 7) heldOrder == none
+#guard established (refundToPayer .agentCompany 7) heldOrder == none
 
 -- Clause 6.1 delivers all assets as one act, so it never meets the policy's
 -- release of one order's funds. See the drafting notes.
