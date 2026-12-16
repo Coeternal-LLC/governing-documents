@@ -25,7 +25,9 @@ def payout := Charter.Clauses.«Charitable overflow».s3
 def entrenchment := Charter.Clauses.«Charitable overflow».s4
 
 -- $200,000 of crypto and $60,000 of cash, nothing held: $10,000 over the threshold.
-def plain := records (valuation 10 20000000 6000000 0)
+/-- The company record says whether title to the holdings is settled. -/
+def title (settled : Bool) : Entry Q Unit := observationAt 5 (.holdingsTitle .settled) settled "company record"
+def plain := records (title true :: valuation 10 20000000 6000000 0)
 #guard combined.eval plain (viewAt 20) == some 26000000
 #guard excess.eval plain (viewAt 20) == some 1000000
 
@@ -62,17 +64,26 @@ def lateFigure := records [observationAt 10 (.valuation .statedAt) 10 "statement
 #guard payout.condition.eval plain (viewAt 20) == some true
 #guard payout.amount.map (·.eval plain (viewAt 20)) == some (some 1000000)
 -- Once the bank reports the payment, the duty is gone until the next valuation.
-def paidUp := records (observationAt 15 (.overflowPaid 10 .paid) true "bank payment report" :: valuation 10 20000000 6000000 0)
+def paidUp := records (title true :: observationAt 15 (.overflowPaid 10 .paid) true "bank payment report" :: valuation 10 20000000 6000000 0)
 #guard payout.condition.eval paidUp (viewAt 20) == some false
-#guard payout.condition.eval (records (valuation 70 90000000 6000000 0 ++ [observationAt 15 (.overflowPaid 10 .paid) true "paid"] ++ valuation 10 20000000 6000000 0)) (viewAt 80) == some true
+#guard payout.condition.eval (records (title true :: valuation 70 90000000 6000000 0 ++ [observationAt 15 (.overflowPaid 10 .paid) true "paid"] ++ valuation 10 20000000 6000000 0)) (viewAt 80) == some true
 -- Below the threshold there is no duty. With no payment report at all, nothing is established.
-#guard payout.condition.eval (records (valuation 10 10000000 0 0)) (viewAt 20) == some false
-#guard payout.condition.eval (records (valuation 10 20000000 6000000 0 none)) (viewAt 20) == none
+#guard payout.condition.eval (records (title true :: valuation 10 10000000 0 0)) (viewAt 20) == some false
+#guard payout.condition.eval (records (title true :: valuation 10 20000000 6000000 0 none)) (viewAt 20) == none
 
 -- Entrenchment names the clause by its title, so renumbering does not change it.
 #guard entrenchment.force == .mustNot
 #guard entrenchment.consequence == Effect.amend .memberProcedure "Charitable overflow"
 #guard entrenchment.citation == "8.2"
+-- The lock also covers what 8.2 is computed from.
+def lockedValuation := Charter.Clauses.«Charitable overflow».s5
+def lockedHeldFunds := Charter.Clauses.«Charitable overflow».s6
+#guard lockedValuation.consequence == Effect.amend .memberProcedure "Valuation" && lockedValuation.force == .mustNot
+#guard lockedHeldFunds.consequence == Effect.amend .memberProcedure "held funds" && lockedHeldFunds.force == .mustNot
+
+-- The excess is due only once title to the holdings is settled. With no record of title, nothing is established.
+#guard payout.condition.eval (records (title false :: valuation 10 20000000 6000000 0)) (viewAt 20) == some false
+#guard payout.condition.eval (records (valuation 10 20000000 6000000 0)) (viewAt 20) == none
 
 -- With nothing held, the amount agrees with the first surface's overflow.
 def firstSurface := records [observation (.cryptoHoldings 8 .usdCents) 20000000 "office valuation",
@@ -82,6 +93,11 @@ def firstSurface := records [observation (.cryptoHoldings 8 .usdCents) 20000000 
 -- Ownership declarations.
 #guard Charter.Vocab.owner.«operating wallet».owner == .known (Owner.entity .operating)
 #guard Charter.Vocab.owner.«proceeds of its sales».owner == .known (Owner.entity .operating)
+#guard Charter.Vocab.owner.«order addresses».owner == .known (Owner.entity .operating)
+#guard Charter.Vocab.owner.«administrative dollar account».owner == .known (Owner.entity .agentCompany)
+#guard Charter.Vocab.owner.«office treasury».owner == .undecided
+#guard Charter.Vocab.owner.«overflow wallet».owner == .undecided
+#guard Charter.Vocab.owner.«gas reserve».owner == .undecided
 
 -- The sentences carried over from the first surface compile to the same rules.
 #guard Charter.Clauses.«Private records».s1.force == Charter.preserveKeys.force && Charter.Clauses.«Private records».s1.consequence == Charter.preserveKeys.consequence

@@ -122,7 +122,7 @@ def render_proviso(source_path, reader_path, title):
                 paragraphs[-1] = (kind, paragraphs[-1][1] + (" " if kind == "prose" else "\n") + entry)
             else:
                 paragraphs.append((kind, entry))
-        elif re.match(r'\s*("|read as\b|sorry\b)', line):
+        elif re.match(r'\s*("|read as\b|sorry\b(?! owner "))', line):
             sys.exit(f"Unrecognized sentence in {source_path.name}: {line.strip()}")
         elif not hidden.match(line):
             code.append(line)

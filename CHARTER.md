@@ -2,7 +2,7 @@
 
 # Governance charter
 
-Working draft · 11 December 2026
+Working draft · 16 December 2026
 
 This charter governs the Holding Company and the Operating Company. The Administrative Agent is a separate entity. The [designation schedule](https://github.com/Coeternal-LLC/governing-documents/blob/main/docs/Designation%20schedule.md) identifies the three entities and the Founding Member. Together, the two companies and the Administrative Agent are the three entities referred to in this charter.
 
@@ -25,6 +25,8 @@ structure AssessedTask where
   humanAccount : Bool
   independentNonhumanSigner : Bool
 instance : Coe AssessedTask Task := ⟨(·.task)⟩
+/-- Every address that takes payment for an order. -/
+inductive OrderAddresses | all deriving Repr, DecidableEq
 /-- A receiver, named by a court order. -/
 structure NamedReceiver where
   order : Nat
@@ -75,7 +77,7 @@ party "the key holders" := Actor.keyHolders
 party "the Founding Member" := Actor.founder
 party "the Operating Company" := Owner.entity .operating, Principal.operating, Actor.operating, Entity.operating
 party "the Holding Company" := Owner.entity .holding, Principal.holding, Actor.holding, Entity.holding
-party "the Administrative Agent" := Actor.agentCompany, Entity.agentCompany
+party "the Administrative Agent" := Actor.agentCompany, Entity.agentCompany, Owner.entity .agentCompany
 party "the trust" := Owner.trust
 party "the Court of Chancery" := Actor.chancery
 party "the Attorney General" := Actor.attorneyGeneral
@@ -600,6 +602,27 @@ condition "the record shows that _ has been performed" := fun (d : Obligation) =
 
 ## VIII. Property and distributions
 
+The Operating Company owns the order addresses. The Administrative Agent owns the administrative dollar account. The recorded owner of the office treasury is not yet decided. The recorded owner of the overflow wallet is not yet decided. The recorded owner of the gas reserve is not yet decided.
+
+<details><summary>Lean definitions</summary>
+
+```lean
+asset "the order addresses" := OrderAddresses.all
+asset "the administrative dollar account" := Asset.agentCompanyUSD
+asset "the office treasury" := Asset.treasury
+asset "the overflow wallet" := Asset.overflow
+asset "the gas reserve" := Asset.gas
+sorry owner "the office treasury"
+sorry owner "the overflow wallet"
+sorry owner "the gas reserve"
+party "the recorded owner of the office treasury" := Vocab.owner.«office treasury».owner
+party "the recorded owner of the overflow wallet" := Vocab.owner.«overflow wallet».owner
+party "the recorded owner of the gas reserve" := Vocab.owner.«gas reserve».owner
+party "not yet decided" := (Legislation.Proviso.Decided.undecided : Legislation.Proviso.Decided Owner)
+```
+
+</details>
+
 ### 8.1 Valuation
 
 “The value of crypto” means the value of the crypto in the operating wallet and the holding wallet. “The cash balance” means the cash in the trust account. “Valuation” means a statement by the office, as of one time and in US dollars, of the value of crypto, the cash balance reported by the bank, and held funds (defined in Article XI). “Combined holdings” means, at the most recent valuation, the value of crypto plus the cash balance, less held funds.
@@ -616,12 +639,15 @@ quantity "the cash in" per valuation := cashIn
 
 ### 8.2 Charitable overflow
 
-“The distribution threshold” means $250,000. “The excess” means combined holdings minus the distribution threshold. If combined holdings exceed the distribution threshold, the office must pay the excess to GiveDirectly (EIN 27-1661997) unless, at the most recent valuation, the excess has been paid. The member must not amend this clause.
+“The distribution threshold” means $250,000. “The excess” means combined holdings minus the distribution threshold. If combined holdings exceed the distribution threshold and title to those holdings has been settled, the office must pay the excess to GiveDirectly (EIN 27-1661997) unless, at the most recent valuation, the excess has been paid. The member must not amend this clause. The member must not amend clause 8.1. The member must not amend the definition of held funds in Article XI.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 condition "the excess has been paid" per valuation := overflowPaid
+condition "title to those holdings has been settled" := Term.read (Q.holdingsTitle .settled)
+act "amend clause 8.1" := fun (who : Actor) => Effect.amend who "Valuation"
+act "amend the definition of held funds in Article XI" := fun (who : Actor) => Effect.amend who "held funds"
 ```
 
 </details>

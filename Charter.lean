@@ -17,6 +17,8 @@ structure AssessedTask where
   humanAccount : Bool
   independentNonhumanSigner : Bool
 instance : Coe AssessedTask Task := ⟨(·.task)⟩
+/-- Every address that takes payment for an order. -/
+inductive OrderAddresses | all deriving Repr, DecidableEq
 /-- A receiver, named by a court order. -/
 structure NamedReceiver where
   order : Nat
@@ -67,7 +69,7 @@ party "the key holders" := Actor.keyHolders
 party "the Founding Member" := Actor.founder
 party "the Operating Company" := Owner.entity .operating, Principal.operating, Actor.operating, Entity.operating
 party "the Holding Company" := Owner.entity .holding, Principal.holding, Actor.holding, Entity.holding
-party "the Administrative Agent" := Actor.agentCompany, Entity.agentCompany
+party "the Administrative Agent" := Actor.agentCompany, Entity.agentCompany, Owner.entity .agentCompany
 party "the trust" := Owner.trust
 party "the Court of Chancery" := Actor.chancery
 party "the Attorney General" := Actor.attorneyGeneral
@@ -105,7 +107,7 @@ act "amend" := amend
 
 
 /-! ## Preamble
-Working draft · 11 December 2026
+Working draft · 16 December 2026
 
 This charter governs the Holding Company and the Operating Company. The Administrative Agent is a separate entity. The [designation schedule](https://github.com/Coeternal-LLC/governing-documents/blob/main/docs/Designation%20schedule.md) identifies the three entities and the Founding Member. Together, the two companies and the Administrative Agent are the three entities referred to in this charter.
 -/
@@ -423,6 +425,24 @@ article VII "Continuing duties" mode strict
 end VII
 
 article VIII "Property and distributions" mode strict
+  asset "the order addresses" := OrderAddresses.all
+  asset "the administrative dollar account" := Asset.agentCompanyUSD
+  asset "the office treasury" := Asset.treasury
+  asset "the overflow wallet" := Asset.overflow
+  asset "the gas reserve" := Asset.gas
+  sorry owner "the office treasury"
+  sorry owner "the overflow wallet"
+  sorry owner "the gas reserve"
+  party "the recorded owner of the office treasury" := Vocab.owner.«office treasury».owner
+  party "the recorded owner of the overflow wallet" := Vocab.owner.«overflow wallet».owner
+  party "the recorded owner of the gas reserve" := Vocab.owner.«gas reserve».owner
+  party "not yet decided" := (Legislation.Proviso.Decided.undecided : Legislation.Proviso.Decided Owner)
+
+  "The Operating Company owns the order addresses."
+  "The Administrative Agent owns the administrative dollar account."
+  "The recorded owner of the office treasury is not yet decided."
+  "The recorded owner of the overflow wallet is not yet decided."
+  "The recorded owner of the gas reserve is not yet decided."
 
   clause 8.1 "Valuation"
     statement "valuation" := valuation
@@ -436,11 +456,16 @@ article VIII "Property and distributions" mode strict
 
   clause 8.2 "Charitable overflow"
     condition "the excess has been paid" per valuation := overflowPaid
+    condition "title to those holdings has been settled" := Term.read (Q.holdingsTitle .settled)
+    act "amend clause 8.1" := fun (who : Actor) => Effect.amend who "Valuation"
+    act "amend the definition of held funds in Article XI" := fun (who : Actor) => Effect.amend who "held funds"
 
     "“The distribution threshold” means $250,000."
     "“The excess” means combined holdings minus the distribution threshold."
-    "If combined holdings exceed the distribution threshold, the office must pay the excess to GiveDirectly (EIN 27-1661997) unless, at the most recent valuation, the excess has been paid."
+    "If combined holdings exceed the distribution threshold and title to those holdings has been settled, the office must pay the excess to GiveDirectly (EIN 27-1661997) unless, at the most recent valuation, the excess has been paid."
     "The member must not amend this clause."
+    "The member must not amend clause 8.1."
+    "The member must not amend the definition of held funds in Article XI."
 
 end VIII
 
