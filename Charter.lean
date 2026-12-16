@@ -105,7 +105,9 @@ act "amend" := amend
 
 
 /-! ## Preamble
-This charter governs the Holding Company and the Operating Company. The Administrative Agent is a separate entity. The designation schedule identifies the three entities and the Founding Member. Together, the two companies and the Administrative Agent are the three entities referred to in this charter.
+Working draft · 11 December 2026
+
+This charter governs the Holding Company and the Operating Company. The Administrative Agent is a separate entity. The [designation schedule](https://github.com/Coeternal-LLC/governing-documents/blob/main/docs/Designation%20schedule.md) identifies the three entities and the Founding Member. Together, the two companies and the Administrative Agent are the three entities referred to in this charter.
 -/
 
 status "the launch edition governs _"

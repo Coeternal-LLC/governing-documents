@@ -1,7 +1,7 @@
 extra_js = ["reader/clauses.js"]
 extra_css = ["reader/clauses.css"]
 landing_page = "Charter"
-exclude = ["Charter.FirstSurface", "Charter.ProvisoChecks", "Charter.Terms", "Charter.Docket", "Charter.ExampleEvidence", "Charter.Checks", "Charter.Main", "Charter.Renewal", "Charter.RenewalChecks", "Charter.SanctionsChecks", "Charter.Signing", "Charter.SigningChecks"]
+exclude = ["Charter.FirstSurface", "Charter.ProvisoChecks", "Charter.Terms", "Charter.Docket", "Charter.ExampleEvidence", "Charter.Checks", "Charter.Main", "Charter.Renewal", "Charter.Policy", "Charter.PolicyChecks", "Charter.RenewalChecks", "Charter.SanctionsChecks", "Charter.Signing", "Charter.SigningChecks"]
 hide_commands = ["import", "namespace", "open", "end"]
 show_imports = false
 
