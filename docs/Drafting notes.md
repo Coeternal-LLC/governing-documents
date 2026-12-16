@@ -16,6 +16,7 @@ Decided by the Founding Member on 16 December 2026.
 * 3.3: the Director procedure is five stated conditions, including that the task requires a human intermediary
 * 2.2 and 2.5: the office must record and sign Director decisions and keep the register of managers
 * 4.1: the Administrative Agent "alone" approves changes
+* 10.1: says "a version of the office software" and "a running copy" in place of "measurement" and "instance". The rule is unchanged
 
 ## Sources
 

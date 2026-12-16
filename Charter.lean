@@ -96,7 +96,7 @@ category "obligation" := Obligation
 category "dissolution decree" := Nat
 category "cancellation" := Nat
 category "key" := String
-category "measurement" := Measurement
+category "version of the office software" := Measurement
 category "clause of the compliance policy" := String
 category "definition in this charter" := String
 category "operator" := String
@@ -498,9 +498,9 @@ article X "The office" mode strict
 
   clause 10.1 "Office keys"
     status "_ counts as an office key under _" := fun (key : String) (m : Measurement) => Effect.officeKey key m.digest
-    condition "the verifier has attested that _ belongs to an instance of _" := fun (key : String) (m : Measurement) => Term.read (Q.attestation key m.digest .boundToInstance)
+    condition "the verifier has confirmed that _ is held inside a running copy of _" := fun (key : String) (m : Measurement) => Term.read (Q.attestation key m.digest .boundToInstance)
 
-    "A key counts as an office key under a measurement if the verifier has attested that that key belongs to an instance of that measurement and that measurement takes effect."
+    "A key counts as an office key under a version of the office software if the verifier has confirmed that that key is held inside a running copy of that version of the office software and that version of the office software takes effect."
 
   clause 10.2 "Isolation"
     act "keep its keys beyond the reach of every individual" := fun (who : Actor) => Effect.officeDuty who .guardKeys
