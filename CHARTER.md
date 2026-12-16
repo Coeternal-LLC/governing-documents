@@ -140,7 +140,7 @@ Once a company's current operating agreement has been executed, its sole member 
 2. To amend the company's operating agreement.
 3. To dissolve the company.
 
-Once the Holding Company's current operating agreement has been executed, only the Founding Member has the power to transfer the interest in the Holding Company.
+Once the Holding Company's current operating agreement has been executed, the Founding Member has the power to transfer the interest in the Holding Company.
 
 <details><summary>Lean definitions</summary>
 

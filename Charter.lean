@@ -139,7 +139,7 @@ article I "Membership" mode strict
     "1. To bind the company."
     "2. To amend the company's operating agreement."
     "3. To dissolve the company."
-    "Once the Holding Company's current operating agreement has been executed, only the Founding Member has the power to transfer the interest in the Holding Company."
+    "Once the Holding Company's current operating agreement has been executed, the Founding Member has the power to transfer the interest in the Holding Company."
 
   clause 1.2 "Handover"
     condition "_ has executed its launch agreement" := fun (c : Principal) => executed (.agreement c .launch)

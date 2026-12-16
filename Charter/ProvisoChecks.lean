@@ -494,9 +494,9 @@ def preserved (value : Bool) : List (Entry Q Unit) := observation (.preservation
 #guard («Approving authority».s1.others (.code "x") Actor.office).condition.eval (records attained) view == some true
 #guard («Approving authority».s1.others (.code "x") Actor.agentCompany).condition.eval (records attained) view == some false
 
--- 1.1 “only the Founding Member”.
-#guard («Current members».s6.others 7 Actor.holding).force == .unable
-#guard («Current members».s6.others 7 Actor.holding).consequence == Effect.exercise .holding .holding ⟨7, .transferInterest rfl⟩
+-- 1.1 gives the Founding Member the power and says nothing about anyone else's.
+#guard («Current members».s6 7).force == .empowered
+#guard («Current members».s6 7).consequence == Effect.exercise .founder .holding ⟨7, .transferInterest rfl⟩
 
 -- 2.1 and 3.2: one fact per item of the list; the rule after the list keeps its number.
 example : «Reserved business».s6 = «Reserved business».s6 := rfl
