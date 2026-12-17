@@ -11,15 +11,6 @@ instance : Coe Entity Actor := ⟨fun | .holding => .holding | .operating => .op
 inductive SanctionsList | sdn | consolidated deriving Repr, DecidableEq
 def ofacLists : List SanctionsList := [.sdn, .consolidated]
 
-/- Russia and Belarus are not under a full OFAC embargo. They are blocked here because shipping
-goods there can need a Commerce Department export license, and the United States bars certain IT
-and cloud services to Russia. -/
-inductive Place | cuba | iran | northKorea | crimea | donetsk | luhansk | russia | belarus | elsewhere
-  deriving Repr, DecidableEq
-def blocked : Place → Bool
-  | .elsewhere => false
-  | _ => true
-
 /-- An order, as the charter's clause 7.1 fulfils it: a certificate or a print order. -/
 inductive Order | certificate (number : Nat) | print (number : Nat) deriving Repr, DecidableEq
 def Order.number : Order → Nat
@@ -139,7 +130,7 @@ article III "Prohibited dealings"
       read as "An entity must not make a payment when that payment's payee is a listed person."
 
   clause 3.2 "Location"
-    condition "_'s customer is in a blocked place" := fun (sale : Nat) => Term.read (Q.screening sale .customerInBlockedPlace)
+    condition "_'s customer is in a blocked place" := fun (sale : Nat) => customerInBlockedPlace sale
     condition "_'s customer has been located" := fun (sale : Nat) => Term.read (Q.screening sale .customerLocated)
 
     "An entity must not complete a sale when the customer is in a blocked place."

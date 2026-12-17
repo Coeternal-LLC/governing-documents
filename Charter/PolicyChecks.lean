@@ -13,7 +13,7 @@ def rows : List (List (Entry Q Unit)) :=
   [[], Charter.Sanctions.Checks.heldOrder, Charter.RestChecks.approved (.code "x"),
    [observation (.screening 7 .customerScreened) true "x", observation (.screening 7 .payeeScreened) false "x",
     observation (.screening 7 .customerListed) false "x", observation (.screening 7 .payeeListed) true "x",
-    observation (.screening 7 .customerLocated) true "x", observation (.screening 7 .customerInBlockedPlace) true "x",
+    observation (.screening 7 .customerLocated) true "x", observation (.customerPlace 7 .iran .customerThere) true "x",
     observation (.screeningSystem .operating .failed) false "x", observationAt 0 (.listCopy .operating .refreshedAt) 0 "x",
     observationAt 0 (.recordTime 7 .recordedAt) 0 "x", observation (.sanctionsCalendar 2027 .heldAtMidyear) true "x",
     observation (.sanctionsCalendar 2027 .reviewDue) false "x"]]

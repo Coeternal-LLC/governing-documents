@@ -17,6 +17,18 @@ def Entity.asActor : Entity → Actor
   | .operating => .operating
   | .agentCompany => .agentCompany
 
+/-- Places the compliance policy tells apart. A place the policy blocks needs its own name here. -/
+inductive Place | cuba | iran | northKorea | crimea | donetsk | luhansk | russia | belarus | elsewhere
+  deriving Repr, DecidableEq
+/- Russia and Belarus are not under a full OFAC embargo. They are blocked here because shipping
+goods there can need a Commerce Department export license, and the United States bars certain IT
+and cloud services to Russia. -/
+def blocked : Place → Bool
+  | .elsewhere => false
+  | _ => true
+def Place.all : List Place := [.cuba, .iran, .northKorea, .crimea, .donetsk, .luhansk, .russia, .belarus, .elsewhere]
+theorem Place.all_complete (p : Place) : p ∈ Place.all := by cases p <;> decide
+
 inductive Task | service | domain | drive | gitOrg | inference | signCode deriving Repr, DecidableEq
 inductive Business (c : Principal)
   | bind | amendAgreement | dissolve | delegate (task : Task)
@@ -117,7 +129,9 @@ evidence_vocabulary Q withIssuer Issuer where
   | deletionRequest (id : Nat) fields [received] returns .truth issuedBy .customer citing "VII"
   | calendar (c : Entity) (year : Nat) fields [annualTaxDue, agentRenewalDue] returns .truth issuedBy .agent citing "VII"
   | performance (d : Obligation) fields [performed] returns .truth issuedBy (performanceIssuer d) citing "VII"
-  | screening (txn : Nat) fields [customerScreened, payeeScreened, customerListed, payeeListed, customerLocated, customerInBlockedPlace] returns .truth issuedBy .office citing "Sanctions"
+  | screening (txn : Nat) fields [customerScreened, payeeScreened, customerListed, payeeListed, customerLocated] returns .truth issuedBy .office citing "Sanctions"
+  -- Asked for one place at a time, so that a place added to the policy's list has to be checked.
+  | customerPlace (txn : Nat) (place : Place) fields [customerThere] returns .truth issuedBy .office citing "Sanctions"
   -- One entity's screening counts for all three. Funds are recorded for the entity that received, holds or refunds them.
   | orderFunds (e : Entity) (txn : Nat) fields [fromListedPerson, held, refundToPayer] returns .truth issuedBy .office citing "Sanctions"
   | screeningSystem (e : Entity) fields [failed] returns .truth issuedBy .office citing "Sanctions"
@@ -140,6 +154,10 @@ evidence_vocabulary Q withIssuer Issuer where
 
 abbrev Cond := Formula Q
 abbrev Book := RecordBook Q Unit
+/-- The customer is in one of the places the policy blocks. One recorded match settles it; the
+answer is no only when the records rule out every blocked place. -/
+def customerInBlockedPlace (txn : Nat) : Cond :=
+  (Place.all.filter blocked).foldr (fun p rest => .either (.read (Q.customerPlace txn p .customerThere)) rest) (.literal false)
 /-- Some entity holds the funds for an order. One recorded hold settles it; the answer is no only
 when the records say that none of the three holds them. -/
 def heldByAnEntity (txn : Nat) : Cond :=

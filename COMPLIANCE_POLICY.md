@@ -45,16 +45,6 @@ theorem ofacListsComprise :
 def listedPerson :=
   legal_definition "1.1" "“Listed person” means a party that appears on OFAC's lists." using OfacTerms()
 
-/- Russia and Belarus are not under a full OFAC embargo. They are blocked here
-because shipping goods there can need a Commerce Department export license, and
-the United States bars certain IT and cloud services to Russia. -/
-inductive Place | cuba | iran | northKorea | crimea | donetsk | luhansk | russia | belarus | elsewhere
-  deriving Repr, DecidableEq
-
-def blocked : Place → Bool
-  | .elsewhere => false
-  | _ => true
-
 phrasebook BlockedPlacesTerms where
   | "Blocked places" => fun p => blocked p = true
   | "Cuba" => Place.cuba
@@ -192,7 +182,7 @@ phrasebook DealingTerms (e : Entity) (txn : Nat) where
   | "make a payment" => fun (who : Actor) => Effect.sanctions who (.makePayment txn)
   | "the customer is a listed person" => (Term.read (Q.screening txn .customerListed) : Cond)
   | "the payee is a listed person" => (Term.read (Q.screening txn .payeeListed) : Cond)
-  | "the customer is in a blocked place" => (Term.read (Q.screening txn .customerInBlockedPlace) : Cond)
+  | "the customer is in a blocked place" => customerInBlockedPlace txn
   | "the customer has been located" => (Term.read (Q.screening txn .customerLocated) : Cond)
 
 def listedCustomer (e : Entity) (txn : Nat) : Norm :=

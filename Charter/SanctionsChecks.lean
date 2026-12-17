@@ -66,6 +66,18 @@ def screenedSale := [observation (.screening 7 .customerScreened) true "screenin
   observation (.screening 7 .customerLocated) true "location, sale 7"]
 #guard [Entity.holding, .operating, .agentCompany].all fun e =>
   established (screenCustomer e 7) screenedSale == some false && established (unlocatedCustomer e 7) screenedSale == some false
+-- Clause 3.2 follows the policy's list of blocked places. Each blocked place alone stops the sale.
+def ruledOut (places : List Place) : List (Entry Q Unit) :=
+  places.map fun p => observation (.customerPlace 7 p .customerThere) false "location, sale 7"
+#guard (Place.all.filter blocked).all fun p =>
+  established (blockedCustomer .operating 7) [observation (.customerPlace 7 p .customerThere) true "location, sale 7"] == some true
+-- The sale is clear only when every blocked place is ruled out. One unchecked place leaves it unresolved.
+#guard established (blockedCustomer .operating 7) (ruledOut (Place.all.filter blocked)) == some false
+#guard (Place.all.filter blocked).all fun p =>
+  established (blockedCustomer .operating 7) (ruledOut ((Place.all.filter blocked).erase p)) == none
+-- A customer elsewhere is not enough by itself: the blocked places still have to be ruled out.
+#guard established (blockedCustomer .operating 7) [observation (.customerPlace 7 .elsewhere .customerThere) true "x"] == none
+
 -- A hold by one entity stops every entity from fulfilling or refunding the order.
 #guard [Entity.holding, .operating, .agentCompany].all fun e =>
   established (noRefund e 7) heldOrder == some true && established (noFulfillment e 7 (.print 7)) heldOrder == some true
